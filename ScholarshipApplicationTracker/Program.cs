@@ -1,4 +1,5 @@
 ﻿using System;
+using ScholarshipTrackerSystem.BusinessLogic;
 
 namespace ScholarshipTrackerSystem
 {
@@ -6,83 +7,81 @@ namespace ScholarshipTrackerSystem
     {
         static void Main(string[] args)
         {
-            Console.WriteLine("Welcome to PUP Scholarship Application Tracker System");
+            // Pag-instantiate ng ating mga hiwalay na business logic classes
+            AuthenticationLogic authLogic = new AuthenticationLogic();
+            ScholarshipRequirementLogic reqLogic = new ScholarshipRequirementLogic();
+            ApplicationStatusLogic statusLogic = new ApplicationStatusLogic();
+
+            Console.WriteLine("==================================================");
+            Console.WriteLine("    PUP Scholarship Application Tracker System    ");
+            Console.WriteLine("==================================================");
 
             Console.Write("Enter your student number: ");
-            string studentNumber = "2024-00654-BN-1"; 
-
             string userInput = Console.ReadLine();
-            bool response = userInput == studentNumber;
 
-            if (response)
+            // 1. Authentication Check
+            if (authLogic.IsStudentNumberCorrect(userInput))
             {
-                Console.WriteLine("\nWelcome!");
+                Console.WriteLine("\n[Authentication Successful] Welcome!");
 
-               
-                Console.WriteLine("Select Scholarship Program to Access:");
-                Console.WriteLine("Type 1 - Academic Excellence Grant");
-                Console.WriteLine("Type 2 - Student Assistance Program");
-                Console.Write("Enter choice: ");
-                int scholarshipType = Convert.ToInt16(Console.ReadLine());
+                Console.WriteLine("\nSelect Scholarship Program to Access:");
+                Console.WriteLine("[1] Academic Excellence Grant");
+                Console.WriteLine("[2] Student Assistance Program");
+                Console.Write("Enter choice (1 or 2): ");
 
-                Console.WriteLine("\n--- MAIN  ---");
-                Console.WriteLine("Type 1 - to view scholarship requirements");
-                Console.WriteLine("Type 2 - to view my application status");
-                Console.WriteLine("Type 3 - to exit");
-
-                Console.Write("\nEnter your option: ");
-                int choice = Convert.ToInt16(Console.ReadLine());
-
-                switch (choice)
+                if (int.TryParse(Console.ReadLine(), out int scholarshipType) && (scholarshipType == 1 || scholarshipType == 2))
                 {
-                    case 1:
-                        Console.WriteLine("\n--- SCHOLARSHIP REQUIREMENTS ---");
-                        if (scholarshipType == 1)
+                    bool exitRequested = false;
+
+                    // Main Menu Loop
+                    while (!exitRequested)
+                    {
+                        Console.WriteLine("\n---------------- MAIN MENU ----------------");
+                        Console.WriteLine("[1] View scholarship requirements");
+                        Console.WriteLine("[2] View my application status");
+                        Console.WriteLine("[3] Exit");
+                        Console.WriteLine("-------------------------------------------");
+
+                        Console.Write("Enter your option: ");
+
+                        if (int.TryParse(Console.ReadLine(), out int choice))
                         {
-                            Console.WriteLine("Program: Academic Excellence Grant");
-                            Console.WriteLine("Requirement: Minimum GPA of 1.50 with no failing grades.");
-                        }
-                        else if (scholarshipType == 2)
-                        {
-                            Console.WriteLine("Program: Student Assistance Program");
-                            Console.WriteLine("RequirementS: Minimum GPA of 2.50 & Certificate of Indigency.");
+                            switch (choice)
+                            {
+                                case 1:
+                                    Console.WriteLine("\n--- SCHOLARSHIP REQUIREMENTS ---");
+                                    Console.WriteLine(reqLogic.GetRequirements(scholarshipType));
+                                    break;
+
+                                case 2:
+                                    Console.WriteLine("\n--- MY APPLICATION STATUS ---");
+                                    Console.WriteLine(statusLogic.CheckStatus(scholarshipType));
+                                    break;
+
+                                case 3:
+                                    Console.WriteLine("\nThank you for using PUP Scholarship Tracker System. Goodbye!");
+                                    exitRequested = true;
+                                    break;
+
+                                default:
+                                    Console.WriteLine("\n[Error] Invalid option! Please select between 1 and 3.");
+                                    break;
+                            }
                         }
                         else
                         {
-                            Console.WriteLine("Invalid Scholarship Program selected.");
+                            Console.WriteLine("\n[Error] Invalid input format. Please enter a valid number.");
                         }
-                        break;
-
-                    case 2:
-                        Console.WriteLine("\n--- MY APPLICATION STATUS ---");
-                        if (scholarshipType == 1)
-                        {
-                            Console.WriteLine("Scholarship: Academic Excellence Grant");
-                            Console.WriteLine("Status: Approved");
-                        }
-                        else if (scholarshipType == 2)
-                        {
-                            Console.WriteLine("Scholarship: Student Assistance Program");
-                            Console.WriteLine("Status: Under Review (Pending)");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Invalid Scholarship Program selected.");
-                        }
-                        break;
-
-                    case 3:
-                        Console.WriteLine("\nThank you for using Scholarship Tracker System!");
-                        break;
-
-                    default:
-                        Console.WriteLine("\nIncorrect input...");
-                        break;
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("\n[Error] Invalid Scholarship Program selected.");
                 }
             }
             else
             {
-                Console.WriteLine("\nTry again. Invalid student number.");
+                Console.WriteLine("\n[Authentication Failed] Invalid student number. Try again.");
             }
         }
     }
