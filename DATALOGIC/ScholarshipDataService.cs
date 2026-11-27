@@ -1,34 +1,109 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
 
 namespace DATALOGIC
 {
+    public class StudentScholarshipRecord
+    {
+        public string StudentNumber { get; set; } = string.Empty;
+        public int ScholarshipType { get; set; } // 1 = Academic Excellence Grant, 2 = Student Assistance Program
+        public double Gwa { get; set; }
+        public double MonthlyIncome { get; set; }
+        public string Status { get; set; } = "Not Applied";
+        public bool HasCor { get; set; }
+        public bool HasGradesCopy { get; set; }
+        public bool HasIndigencyCert { get; set; }
+    }
+
     public class ScholarshipDataService
     {
-        // Dito nakalagay ang mga rehistradong student number at ang status nila (Mock Database)
-        private static readonly Dictionary<string, string> _studentDatabase = new Dictionary<string, string>()
-        {
-            { "2024-00654-BN-1", "Approved (Congratulations!)" },
-            { "2024-00123-BN-1", "Under Review (Pending evaluation)" }
-        };
+        private static readonly string FilePath =
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scholarships.json");
 
-        // 1. Pang-check kung nag-e-exist ang student number (Para sa Authentication)
-        public bool CheckStudentExists(string studentNumber)
+        private static readonly Dictionary<(string StudentNumber, int ScholarshipType), StudentScholarshipRecord> _records =
+            LoadFromFile();
+
+        public StudentScholarshipRecord? GetRecord(string studentNumber, int scholarshipType)
         {
-            if (string.IsNullOrWhiteSpace(studentNumber))
-            {
-                return false;
-            }
-            return _studentDatabase.ContainsKey(studentNumber.Trim());
+            string keyId = studentNumber.Trim().ToUpperInvariant();
+            _records.TryGetValue((keyId, scholarshipType), out var record);
+            return record;
         }
 
-        // 2. Pangkuha ng application status (Para sa Status Tracking)
-        public string GetApplicationStatus(string studentNumber)
+        public List<StudentScholarshipRecord> GetAllRecords()
         {
-            if (_studentDatabase.ContainsKey(studentNumber.Trim()))
+            return _records.Values
+                .OrderBy(r => r.StudentNumber)
+                .ThenBy(r => r.ScholarshipType)
+                .ToList();
+        }
+
+        public void SaveOrUpdateRecord(StudentScholarshipRecord record)
+        {
+            string keyId = record.StudentNumber.Trim().ToUpperInvariant();
+            record.StudentNumber = keyId;
+            _records[(keyId, record.ScholarshipType)] = record;
+
+            SaveToFile();
+        }
+
+        public string GetApplicationStatus(string studentNumber, int scholarshipType = 1)
+        {
+            var record = GetRecord(studentNumber, scholarshipType);
+            return record?.Status ?? "No application submitted yet.";
+        }
+
+        private static Dictionary<(string, int), StudentScholarshipRecord> LoadFromFile()
+        {
+            var dict = new Dictionary<(string, int), StudentScholarshipRecord>();
+
+            if (File.Exists(FilePath))
             {
-                return _studentDatabase[studentNumber.Trim()];
+                try
+                {
+                    string json = File.ReadAllText(FilePath);
+                    var list = JsonSerializer.Deserialize<List<StudentScholarshipRecord>>(json);
+                    if (list != null)
+                    {
+                        foreach (var item in list)
+                        {
+                            string keyId = item.StudentNumber.Trim().ToUpperInvariant();
+                            dict[(keyId, item.ScholarshipType)] = item;
+                        }
+                        return dict;
+                    }
+                }
+                catch
+                {
+                    // Kung corrupted ang JSON, magsisimula sa default record
+                }
             }
-            return "No application record found.";
+
+            var defaultRecord = new StudentScholarshipRecord
+            {
+                StudentNumber = "2024-00001-BN-0",
+                ScholarshipType = 1,
+                Gwa = 1.45,
+                MonthlyIncome = 25000,
+                Status = "Eligible / For Evaluation",
+                HasCor = true,
+                HasGradesCopy = true,
+                HasIndigencyCert = false
+            };
+
+            dict[(defaultRecord.StudentNumber, defaultRecord.ScholarshipType)] = defaultRecord;
+            return dict;
+        }
+
+        private static void SaveToFile()
+        {
+            var list = _records.Values.ToList();
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            string json = JsonSerializer.Serialize(list, options);
+            File.WriteAllText(FilePath, json);
         }
     }
 }
